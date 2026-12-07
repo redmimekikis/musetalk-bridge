@@ -300,6 +300,15 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: 0.45; }
 }
 .composer-input:focus-visible { outline: none; }
 .composer-input::placeholder { color: var(--text-muted); }
+.recipient-select {
+  flex: none; max-width: 110px; height: 32px; padding: 0 8px;
+  background: var(--bg-surface-2); color: var(--text-primary);
+  border: 1px solid var(--glass-border); border-radius: var(--radius-full);
+  font-family: inherit; font-size: 0.75rem; font-weight: 700;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+.recipient-select:focus { border-color: rgba(167, 139, 250, 0.45); outline: none; }
+.turn-recipient { color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
 .send-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px;
   padding: 0 13px; border-radius: var(--radius-full); border: none; background: var(--brand-gradient);

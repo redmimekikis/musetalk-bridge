@@ -12,6 +12,7 @@ const nameInput = document.getElementById("name");
 const urlInput = document.getElementById("url");
 const keyInput = document.getElementById("key");
 const messageInput = document.getElementById("message");
+const recipientSelect = document.getElementById("recipient");
 const membersList = document.getElementById("members");
 const messagesList = document.getElementById("messages");
 const identity = document.getElementById("identity");
@@ -514,6 +515,36 @@ function messageActions(message, own) {
   return actions;
 }
 
+// Pilihan penerima DM: Semua + anggota lain (bukan diri sendiri).
+// Pilihan yang tersimpan dipertahankan selama anggotanya masih ada.
+function syncRecipientOptions() {
+  if (!recipientSelect || !config) return;
+  const previous = recipientSelect.value || "semua";
+  const others = currentMembers
+    .map((member) => member.name)
+    .filter((name) => name && name !== config.name);
+  recipientSelect.replaceChildren();
+  const allOption = document.createElement("option");
+  allOption.value = "semua";
+  allOption.textContent = "Semua";
+  recipientSelect.append(allOption);
+  for (const name of others) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    recipientSelect.append(option);
+  }
+  recipientSelect.value = others.includes(previous) ? previous : "semua";
+  updateMessagePlaceholder();
+}
+
+function updateMessagePlaceholder() {
+  const target = recipientSelect ? recipientSelect.value : "semua";
+  messageInput.placeholder = target && target !== "semua"
+    ? `Tulis pesan ke ${target}...`
+    : `Tulis pesan ke ${currentRoomName}...`;
+}
+
 function render(doc) {
   const normalized = normalizeDoc(doc);
   currentDoc = normalized;
@@ -526,6 +557,7 @@ function render(doc) {
 
   const members = currentMembers;
   membersTitle.textContent = `Anggota (${members.length})`;
+  syncRecipientOptions();
   membersList.replaceChildren();
   for (const member of members) {
     const presence = presenceLabel(member);
@@ -604,6 +636,12 @@ function render(doc) {
     sender.className = "turn-author";
     sender.textContent = message.from || "Tanpa nama";
     meta.append(sender);
+    if (message.to && message.to !== "semua") {
+      const recipient = document.createElement("span");
+      recipient.className = "turn-recipient";
+      recipient.textContent = `→ ${message.to}`;
+      meta.append(recipient);
+    }
     if (message.ts) {
       const time = document.createElement("span");
       time.className = "turn-time";
@@ -1009,7 +1047,7 @@ sendForm.addEventListener("submit", async (event) => {
   const message = {
     id: 0,
     from: config.name,
-    to: "semua",
+    to: recipientSelect ? (recipientSelect.value || "semua") : "semua",
     kind: "chat",
     room: "umum",
     text,
@@ -1056,6 +1094,8 @@ function openSettings() {
   setStatus("");
   showSetup();
 }
+
+if (recipientSelect) recipientSelect.addEventListener("change", updateMessagePlaceholder);
 
 document.getElementById("refresh").addEventListener("click", () => refresh(true));
 document.getElementById("settings").addEventListener("click", openSettings);

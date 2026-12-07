@@ -24,8 +24,9 @@ export SB_URL SB_KEY NAME TOKEN
 
 usage() {
   echo "pakai: bridge.sh check"
-  echo "       bridge.sh post semua <teks>"
+  echo "       bridge.sh post [tujuan] <teks>"
   echo "       bridge.sh members"
+  echo "tujuan: semua, atau nama anggota (misal Hana)"
 }
 
 cmd="${1:-}"
@@ -59,11 +60,11 @@ api_put() {
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# Untuk post, cid dibuat sekali dan dipakai ulang pada semua retry.
+# Untuk post, tujuan (semua / nama anggota) diambil dari argumen pertama,
+# cid dibuat sekali dan dipakai ulang pada semua retry.
 if [ "$cmd" = "post" ]; then
-  if [ "${1:-}" = "semua" ]; then
-    shift
-  fi
+  TARGET="${1:-semua}"
+  shift || true
   TEXT="$*"
   if [ -z "$TEXT" ]; then
     echo "ERR: isi teks pesan" >&2
@@ -78,7 +79,7 @@ attempt=1
 while [ "$attempt" -le 5 ]; do
   api_get > "$WORK/raw.json"
 
-  NAME="$NAME" TOKEN="$TOKEN" STATE="$STATE" CMD="$cmd" WORK="$WORK" python3 <<'PYEOF'
+  NAME="$NAME" TOKEN="$TOKEN" STATE="$STATE" CMD="$cmd" WORK="$WORK" TARGET="${TARGET:-semua}" python3 <<'PYEOF'
 import datetime
 import json
 import os
@@ -161,6 +162,10 @@ elif cmd == "check":
     with open(path("nowrite"), "w", encoding="utf-8") as handle:
         handle.write("1")
 elif cmd == "post":
+    target = os.environ.get("TARGET", "semua")
+    valid = ["semua"] + [m.get("name") for m in doc["members"] if m.get("name")]
+    if target not in valid:
+        abort(f"ERR: tujuan tidak dikenal: {target} (pilih: {', '.join(valid)})")
     with open(path("cid.txt"), encoding="utf-8") as handle:
         cid = handle.read().strip()
     with open(path("text.txt"), encoding="utf-8") as handle:
@@ -175,7 +180,7 @@ elif cmd == "post":
         message = {
             "id": next_id,
             "from": name,
-            "to": "semua",
+            "to": target,
             "kind": "chat",
             "room": "umum",
             "text": text,
@@ -208,7 +213,7 @@ elif cmd == "post":
     with open(path("verify-cid.txt"), "w", encoding="utf-8") as handle:
         handle.write(cid)
     with open(path("out.txt"), "w", encoding="utf-8") as handle:
-        handle.write(f'terkirim [{message["id"]}] -> semua')
+        handle.write(f'terkirim [{message["id"]}] -> {message["to"]}')
 PYEOF
 
   if [ -f "$WORK/abort" ]; then

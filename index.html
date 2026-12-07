@@ -167,6 +167,10 @@
             </button>
           </div>
           <form id="send-form" class="composer-bar">
+            <label class="sr-only" for="recipient">Kirim ke</label>
+            <select id="recipient" class="recipient-select" aria-label="Kirim ke">
+              <option value="semua">Semua</option>
+            </select>
             <label class="sr-only" for="message">Tulis pesan ke Muse Talk</label>
             <input id="message" class="composer-input" type="text" maxlength="4000" required autocomplete="off" placeholder="Tulis pesan ke Muse Talk...">
             <button class="send-btn" type="submit">
