@@ -9,8 +9,15 @@
 // deleted=true (hanya pengirim, hanya false -> true, dijaga trigger).
 
 const STORAGE_KEY = "musetalk-bridge-config-v2";
-const ROOM = "umum";
-const ROOM_DISPLAY = "Muse Talk";
+const DEFAULT_ROOM = "umum";
+const ROOM_NAMES = {
+  "umum": "Muse Talk",
+  "andre-lisa": "Andre & Lisa"
+};
+const ROOM_SUBTITLES = {
+  "umum": "Ruangan utama",
+  "andre-lisa": "Privat · hanya Andre & Lisa"
+};
 
 const setupSection = document.getElementById("setup");
 const chatSection = document.getElementById("chat");
@@ -34,7 +41,7 @@ const topbarMenu = document.getElementById("topbar-menu");
 const topbarMore = document.getElementById("topbar-more");
 const statusBox = document.getElementById("status");
 const errorBox = document.getElementById("error");
-const roomNameLabel = document.getElementById("room-name");
+const roomList = document.getElementById("room-list");
 const searchToggle = document.getElementById("search-toggle");
 const searchPanel = document.getElementById("search-panel");
 const searchInput = document.getElementById("search-input");
@@ -53,6 +60,8 @@ let client = null;
 let myName = null;
 let myId = null;
 let myRole = null;
+let currentRoom = DEFAULT_ROOM;
+let myRooms = [DEFAULT_ROOM];
 let refreshTimer = null;
 let realtimeChannel = null;
 let busy = false;
@@ -208,20 +217,43 @@ async function resolveMyMember() {
   myRole = data.role;
 }
 
+function roomDisplayName(room) {
+  return ROOM_NAMES[room] || room;
+}
+
+function roomSubtitle(room) {
+  return ROOM_SUBTITLES[room] || "";
+}
+
+async function loadRooms() {
+  const { data, error } = await client
+    .from("room_members")
+    .select("room");
+  if (error) throw new Error(describeError(error));
+  const rooms = [...new Set((data || []).map((row) => row.room))];
+  myRooms = rooms.length ? rooms : [DEFAULT_ROOM];
+  if (!myRooms.includes(currentRoom)) currentRoom = myRooms[0];
+  return myRooms;
+}
+
 async function loadMembers() {
   const { data, error } = await client
-    .from("members")
-    .select("name,role,last_seen")
-    .order("name");
+    .from("room_members")
+    .select("members(name,role,last_seen)")
+    .eq("room", currentRoom);
   if (error) throw new Error(describeError(error));
-  return (data || []).map(normalizeMember);
+  return (data || [])
+    .map((row) => row.members)
+    .filter(Boolean)
+    .map(normalizeMember)
+    .sort((a, b) => a.name.localeCompare(b.name, "id-ID"));
 }
 
 async function loadMessages() {
   const { data, error } = await client
     .from("messages")
     .select("id,room,from,to,kind,text,ts,cid,reply_to,deleted")
-    .eq("room", ROOM)
+    .eq("room", currentRoom)
     .order("id", { ascending: false })
     .limit(200);
   if (error) throw new Error(describeError(error));
@@ -232,7 +264,7 @@ async function sendMessageRow({ to, text, cid, replyTo }) {
   const { data, error } = await client
     .from("messages")
     .insert([{
-      room: ROOM,
+      room: currentRoom,
       to,
       text,
       cid,
@@ -306,7 +338,7 @@ function notifyNewMessages(messages) {
   if (Notification.permission !== "granted") return;
   if (!document.hidden && document.hasFocus()) return;
   const message = fresh[fresh.length - 1];
-  const notification = new Notification(`${message.from || "Anggota"} di ${ROOM_DISPLAY}`, {
+  const notification = new Notification(`${message.from || "Anggota"} di ${roomDisplayName(currentRoom)}`, {
     body: String(message.text || "").slice(0, 160),
     tag: `musetalk-bridge-${messageKey(message)}`
   });
@@ -421,15 +453,16 @@ function updateMessagePlaceholder() {
   const target = recipientSelect ? recipientSelect.value : "semua";
   messageInput.placeholder = target && target !== "semua"
     ? `Tulis pesan ke ${target}...`
-    : `Tulis pesan ke ${ROOM_DISPLAY}...`;
+    : `Tulis pesan ke ${roomDisplayName(currentRoom)}...`;
 }
 
 function render() {
   const members = currentMembers;
   const messages = currentMessages;
-  roomNameLabel.textContent = ROOM_DISPLAY;
-  messageInput.placeholder = `Tulis pesan ke ${ROOM_DISPLAY}...`;
-  messagesList.setAttribute("aria-label", `Pesan ${ROOM_DISPLAY}`);
+  const display = roomDisplayName(currentRoom);
+  renderRoomList();
+  messageInput.placeholder = `Tulis pesan ke ${display}...`;
+  messagesList.setAttribute("aria-label", `Pesan ${display}`);
 
   membersTitle.textContent = `Anggota (${members.length})`;
   syncRecipientOptions();
@@ -472,7 +505,7 @@ function render() {
   count.className = "stack-count";
   count.textContent = String(members.length);
   memberStack.append(count);
-  memberStack.title = `${members.length} anggota di ${ROOM_DISPLAY}`;
+  memberStack.title = `${members.length} anggota di ${roomDisplayName(currentRoom)}`;
 
   prepareUnreadBoundary(messages);
   notifyNewMessages(messages);
@@ -560,7 +593,7 @@ function render() {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     const text = document.createElement("p");
-    text.textContent = `Belum ada percakapan di ruang ${ROOM_DISPLAY}.`;
+    text.textContent = `Belum ada percakapan di ruang ${roomDisplayName(currentRoom)}.`;
     empty.append(text);
     messagesList.append(empty);
   }
@@ -750,20 +783,61 @@ async function toggleNotifications() {
 }
 
 // Realtime: dengarkan perubahan tabel messages lewat websocket Supabase
-// (RLS berlaku — DM orang lain tidak sampai ke browser ini). Polling
-// 12 detik tetap jalan sebagai cadangan kalau socket putus.
+// (RLS berlaku — DM orang lain dan ruangan yang bukan milikmu tidak
+// sampai ke browser ini). Polling 12 detik tetap jalan sebagai cadangan.
 function startRealtime() {
   stopRealtime();
   if (!client || typeof supabase === "undefined") return;
   try {
     realtimeChannel = client
-      .channel("muse-talk-v2-messages")
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `room=eq.${ROOM}` }, () => refresh(false))
+      .channel(`muse-talk-v2-${currentRoom}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `room=eq.${currentRoom}` }, () => refresh(false))
       .subscribe((status) => {
         if (status === "SUBSCRIBED") setStatus("Realtime aktif — pesan masuk instan.");
       });
   } catch (_) {
     // Realtime gagal: polling tetap jalan sebagai cadangan.
+  }
+}
+
+async function switchRoom(room) {
+  if (!myRooms.includes(room) || room === currentRoom) return;
+  currentRoom = room;
+  knownMessageKeys = null;
+  unreadAfterId = null;
+  unreadBoundaryReady = false;
+  clearReply();
+  closeDrawer();
+  await refresh(false);
+  startRealtime();
+}
+
+function renderRoomList() {
+  if (!roomList) return;
+  roomList.replaceChildren();
+  for (const room of myRooms) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `nav-row${room === currentRoom ? " active" : ""}`;
+    if (room === currentRoom) button.setAttribute("aria-current", "page");
+    const lead = document.createElement("span");
+    lead.className = "nav-row-lead";
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = room === DEFAULT_ROOM ? "💬" : "🔒";
+    const name = document.createElement("span");
+    name.textContent = roomDisplayName(room);
+    lead.append(icon, name);
+    button.append(lead);
+    const sub = roomSubtitle(room);
+    if (sub) {
+      const subEl = document.createElement("span");
+      subEl.className = "nav-row-sub";
+      subEl.textContent = sub;
+      button.append(subEl);
+    }
+    button.addEventListener("click", () => switchRoom(room));
+    roomList.append(button);
   }
 }
 
@@ -779,6 +853,7 @@ async function refresh(showStatus) {
   busy = true;
   try {
     setError("");
+    await loadRooms();
     const [members, messages] = await Promise.all([loadMembers(), loadMessages()]);
     currentMembers = members;
     currentMessages = messages;
@@ -862,7 +937,7 @@ setupForm.addEventListener("submit", async (event) => {
     await resolveMyMember();
     await refresh(false);
     showChat();
-    setStatus(`Terhubung ke ${ROOM_DISPLAY} sebagai ${myName}.`);
+    setStatus(`Terhubung ke ${roomDisplayName(currentRoom)} sebagai ${myName}.`);
   } catch (error) {
     setStatus("");
     setError(error.message);

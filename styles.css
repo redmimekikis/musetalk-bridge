@@ -180,6 +180,7 @@ button:disabled, input:disabled { cursor: not-allowed; opacity: 0.45; }
 .nav-row:hover { background: var(--bg-surface-3); color: var(--text-primary); }
 .nav-row:active { transform: translateY(0.5px); }
 .nav-row.active { background: var(--bg-surface-2); color: var(--text-primary); font-weight: 700; border-color: var(--glass-border-strong); box-shadow: var(--glass-rim); }
+.nav-row-sub { font-size: 0.6875rem; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 
 .sidebar-members {
   margin-top: auto; padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
