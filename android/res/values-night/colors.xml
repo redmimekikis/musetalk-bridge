@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palet gelap -->
+    <color name="accent">#8B7CFF</color>
+    <color name="accent_start">#7C5CFF</color>
+    <color name="accent_end">#3B82F6</color>
+    <color name="accent_dark">#8B7CFF</color>
+    <color name="bg">#101018</color>
+    <color name="card">#1C1C28</color>
+    <color name="card_border">#2A2A3A</color>
+    <color name="text_primary">#F2F2F7</color>
+    <color name="text_secondary">#9CA3AF</color>
+    <color name="text_on_accent">#FFFFFF</color>
+    <color name="input_bg">#23232F</color>
+    <color name="bubble_other">#262633</color>
+    <color name="bubble_other_text">#F2F2F7</color>
+    <color name="divider">#2A2A3A</color>
+    <color name="online">#22C55E</color>
+    <color name="offline">#6B7280</color>
+    <color name="working">#F59E0B</color>
+    <color name="red">#F87171</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#F2F2F7</color>
+    <color name="search_highlight">#7A5C00</color>
+    <color name="splash_bg_top">#1B1533</color>
+    <color name="splash_bg_bottom">#0E1F1B</color>
+    <color name="nav_selected">#8B7CFF</color>
+    <color name="nav_unselected">#6B7280</color>
+
+    <color name="teal">#8B7CFF</color>
+    <color name="teal_dark">#8B7CFF</color>
+    <color name="teal_light">#262633</color>
+    <color name="green">#22C55E</color>
+    <color name="gray_bg">#101018</color>
+    <color name="gray_card">#1C1C28</color>
+    <color name="gray_text">#9CA3AF</color>
+    <color name="gray_line">#2A2A3A</color>
+</resources>

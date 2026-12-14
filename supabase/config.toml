@@ -1,0 +1,9 @@
+project_id = "ISI_PROJECT_REF_SUPABASE_KAMU"
+
+[functions.fcm-push]
+# PENTING: verify_jwt HARUS false. Pemanggil fungsi ini adalah Database
+# Webhook Supabase yang memakai Authorization: Bearer <WEBHOOK_SECRET>
+# (shared secret), BUKAN JWT Supabase. Bila verify_jwt true, Supabase
+# menolak panggilan webhook sebelum kode fungsi jalan. Verifikasi secret
+# dilakukan sendiri di index.ts (env WEBHOOK_SECRET).
+verify_jwt = false

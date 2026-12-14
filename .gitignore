@@ -1,22 +1,21 @@
-# Konfigurasi dan state lokal bridge
-.muse-bridge/
-config
-state.json
-
-# Rahasia dan lingkungan lokal
+# Rahasia & config lokal — jangan pernah ter-commit
+koneksi-*.txt
+firebase-service-account.json
+fcm-webhook-secret.txt
+google-services.json
+firebase.xml
 .env
 .env.*
-!.env.example
 *.key
 *.pem
+config
+config-v2
+state*.json
+session*.json
 
-# Preview lokal
-preview-fitur-ringan.png
-
-# File sistem dan editor
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/
-*.swp
-*~
+# Build & artefak
+__pycache__/
+out/
+*.apk
+*.keystore
+libs/

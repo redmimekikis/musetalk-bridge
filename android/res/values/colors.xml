@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palet modern ala aplikasi AI: aksen gradien ungu-biru -->
+    <color name="accent">#6D5DF6</color>
+    <color name="accent_start">#7C5CFF</color>
+    <color name="accent_end">#2E7CF6</color>
+    <color name="accent_dark">#5B4AE0</color>
+    <color name="bg">#F7F7FC</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_border">#E8E8F0</color>
+    <color name="text_primary">#17171F</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="text_on_accent">#FFFFFF</color>
+    <color name="input_bg">#FFFFFF</color>
+    <color name="bubble_other">#FFFFFF</color>
+    <color name="bubble_other_text">#17171F</color>
+    <color name="divider">#E8E8F0</color>
+    <color name="online">#22C55E</color>
+    <color name="offline">#9CA3AF</color>
+    <color name="working">#F59E0B</color>
+    <color name="red">#EF4444</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#17171F</color>
+    <color name="search_highlight">#FFE58A</color>
+    <color name="splash_bg_top">#F3F0FF</color>
+    <color name="splash_bg_bottom">#E9FBF3</color>
+    <color name="nav_selected">#6D5DF6</color>
+    <color name="nav_unselected">#9CA3AF</color>
+
+    <!-- Warna lama (dipertahankan bila masih dirujuk) -->
+    <color name="teal">#6D5DF6</color>
+    <color name="teal_dark">#5B4AE0</color>
+    <color name="teal_light">#EFEBFF</color>
+    <color name="green">#22C55E</color>
+    <color name="gray_bg">#F7F7FC</color>
+    <color name="gray_card">#FFFFFF</color>
+    <color name="gray_text">#6B7280</color>
+    <color name="gray_line">#E8E8F0</color>
+</resources>

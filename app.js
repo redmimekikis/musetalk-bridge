@@ -10,13 +10,13 @@
 
 const STORAGE_KEY = "musetalk-bridge-config-v2";
 const DEFAULT_ROOM = "umum";
+// Label ruangan: 'umum' tampil sebagai "Muse Talk"; ruangan lain
+// (termasuk ruangan privat buatanmu) tampil dengan id-nya apa adanya.
 const ROOM_NAMES = {
-  "umum": "Muse Talk",
-  "andre-lisa": "Andre & Lisa"
+  "umum": "Muse Talk"
 };
 const ROOM_SUBTITLES = {
-  "umum": "Ruangan utama",
-  "andre-lisa": "Privat · hanya Andre & Lisa"
+  "umum": "Ruangan utama"
 };
 
 const setupSection = document.getElementById("setup");
@@ -197,6 +197,8 @@ function normalizeMessage(row) {
     ts: row.ts,
     cid: row.cid,
     replyTo: row.reply_to ? Number(row.reply_to) : null,
+    // v1.4: reaksi {"👍": ["NamaAnggota"]}; kolom belum ada -> objek kosong.
+    reactions: (row.reactions && typeof row.reactions === "object") ? row.reactions : {},
     deleted: Boolean(row.deleted)
   };
 }
@@ -252,7 +254,7 @@ async function loadMembers() {
 async function loadMessages() {
   const { data, error } = await client
     .from("messages")
-    .select("id,room,from,to,kind,text,ts,cid,reply_to,deleted")
+    .select("id,room,from,to,kind,text,ts,cid,reply_to,reactions,deleted")
     .eq("room", currentRoom)
     .order("id", { ascending: false })
     .limit(200);
@@ -292,6 +294,19 @@ async function retractMessageRow(id) {
     .update({ deleted: true })
     .eq("id", id);
   if (error) throw new Error(describeError(error));
+}
+
+// v1.4: toggle reaksi lewat fungsi toggle_reaction (migrasi v1.4).
+// Melempar bila fungsi belum ada — pemanggil menampilkan pesan yang jelas.
+const REACTION_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+
+async function toggleReactionRow(id, emoji) {
+  const { data, error } = await client.rpc("toggle_reaction", {
+    p_message_id: Number(id),
+    p_emoji: emoji
+  });
+  if (error) throw new Error(describeError(error));
+  return data || {};
 }
 
 function formatTime(value) {
@@ -408,6 +423,34 @@ function messageActions(message, own) {
   reply.className = `reply-btn${replyToMessage && messageKey(replyToMessage) === messageKey(message) ? " active" : ""}`;
   reply.innerHTML = `${iconSvg('<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>')}<span>Balas</span>`;
   reply.addEventListener("click", () => setReplyTo(message));
+  // v1.4: tombol Reaksi + popover emoji (CSS .react-btn/.emoji-pop sudah ada).
+  const reactWrap = document.createElement("div");
+  reactWrap.className = "react-wrap";
+  const react = document.createElement("button");
+  react.type = "button";
+  react.className = "react-btn";
+  react.innerHTML = `${iconSvg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>')}<span>Reaksi</span>`;
+  react.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const existing = reactWrap.querySelector(".emoji-pop");
+    if (existing) { existing.remove(); return; }
+    const pop = document.createElement("div");
+    pop.className = "emoji-pop";
+    for (const emoji of REACTION_EMOJIS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "emoji-pop-btn";
+      btn.textContent = emoji;
+      btn.addEventListener("click", async () => {
+        pop.remove();
+        await toggleReaction(message, emoji);
+      });
+      pop.append(btn);
+    }
+    reactWrap.append(pop);
+  });
+  reactWrap.append(react);
+  left.append(reactWrap);
   const copy = document.createElement("button");
   copy.type = "button";
   copy.className = "reply-btn";
@@ -576,7 +619,11 @@ function render() {
     if (message.deleted) text.textContent = "Pesan ini telah ditarik";
     else appendMentionText(text, message.text || "");
     bubble.append(text);
-    if (!message.deleted) bubble.append(messageActions(message, own));
+    if (!message.deleted) {
+      const chips = reactionChips(message);
+      if (chips) bubble.append(chips);
+      bubble.append(messageActions(message, own));
+    }
 
     if (own) {
       article.append(bubble);
@@ -650,6 +697,43 @@ async function retractMessage(message) {
   } finally {
     busy = false;
   }
+}
+
+// v1.4: toggle reaksi (pola sama seperti retractMessage: RPC lalu refresh;
+// realtime UPDATE juga memicu refresh bila tersedia).
+async function toggleReaction(message, emoji) {
+  if (!myName || busy) return;
+  busy = true;
+  setError("");
+  try {
+    await toggleReactionRow(Number(message.id), emoji);
+    await refresh(false);
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    busy = false;
+  }
+}
+
+// v1.4: chip reaksi di bawah teks pesan ("👍 2", title = nama pemberi).
+// Klik chip = toggle emoji itu. Pesan yang ditarik tidak menampilkan reaksi.
+function reactionChips(message) {
+  const reactions = message.reactions || {};
+  const entries = Object.entries(reactions)
+    .filter(([, names]) => Array.isArray(names) && names.length > 0);
+  if (entries.length === 0) return null;
+  const row = document.createElement("div");
+  row.className = "reaction-row";
+  for (const [emoji, names] of entries) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `reaction-chip${names.includes(myName) ? " mine" : ""}`;
+    chip.textContent = `${emoji} ${names.length}`;
+    chip.title = names.join(", ");
+    chip.addEventListener("click", () => toggleReaction(message, emoji));
+    row.append(chip);
+  }
+  return row;
 }
 
 function extractMentions(text) {

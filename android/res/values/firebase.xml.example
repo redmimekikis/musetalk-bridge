@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Contoh nilai Firebase untuk aplikasi Android Muse Talk.
+  Salin file ini menjadi firebase.xml (di folder yang sama), lalu isi
+  dari google-services.json proyek Firebase MILIKMU:
+    google_app_id          <- mobilesdk_app_id aplikasi Android-mu
+    gcm_defaultSenderId    <- project_number
+    google_api_key         <- api_key / current_key
+    google_storage_bucket  <- storage_bucket
+    project_id             <- project_id
+  JANGAN commit firebase.xml asli atau google-services.json ke repo
+  publik (keduanya sudah ada di .gitignore).
+-->
+<resources>
+    <string name="google_app_id" translatable="false">ISI_MOBILESDK_APP_ID_KAMU</string>
+    <string name="gcm_defaultSenderId" translatable="false">ISI_PROJECT_NUMBER_KAMU</string>
+    <string name="google_api_key" translatable="false">ISI_API_KEY_KAMU</string>
+    <string name="google_storage_bucket" translatable="false">ISI_STORAGE_BUCKET_KAMU</string>
+    <string name="project_id" translatable="false">ISI_PROJECT_ID_KAMU</string>
+</resources>

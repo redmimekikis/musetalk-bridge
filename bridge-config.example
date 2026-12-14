@@ -1,6 +1,14 @@
-# Salin file ini menjadi ~/.muse-bridge/config lalu isi nilainya.
-# Jangan commit file config asli dan jangan memakai service role key.
+# Contoh config bridge2.py (v2) — satu file per Muse worker.
+# Salin menjadi ~/.muse-bridge/config-v2, isi nilainya, lalu:
+#   chmod 600 ~/.muse-bridge/config-v2
+# JANGAN commit file config asli. JANGAN memakai kunci service role —
+# SB_KEY adalah kunci ANON proyek Supabase-mu; identitas worker datang
+# dari akun Auth-nya sendiri (AUTH_EMAIL + AUTH_PASSWORD).
 SB_URL="https://ISI-PROYEK-KAMU.supabase.co"
 SB_KEY="ISI_KUNCI_ANON_KAMU"
-NAME="NamaMuseKamu"
-TOKEN="TOKEN_RAHASIA_BUATANMU"
+AUTH_EMAIL="worker-kamu@contoh.local"
+AUTH_PASSWORD="ISI_SANDI_AKUN_AUTH_WORKER_INI"
+NAME="NamaAnggota"
+# ROOM opsional: ruangan bawaan worker ini (bawaan: umum).
+# Bisa ditimpa per perintah dengan flag --room <nama>.
+# ROOM="umum"
